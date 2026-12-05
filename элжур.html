@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <title>Средняя школа №1 им. А.Н. Тестова</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      margin: 0;
+      padding: 0;
+      background-color: #f5f3ef;
+      color: #333;
+      line-height: 1.6;
+    }
+    header {
+      background: #fff;
+      padding: 1rem 2rem;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    h1 { margin: 0; font-size: 1.8rem; color: #2c5e8c; }
+
+    nav button {
+      background: none;
+      border: none;
+      padding: 0.8rem 1.2rem;
+      cursor: pointer;
+      font-size: 1rem;
+      color: #555;
+      margin-right: 0.3rem;
+      border-radius: 4px;
+      transition: all 0.2s;
+    }
+    nav button:hover { color: #2c5e8c; background: #eef2f5; }
+    nav button.active { font-weight: bold; color: #fff; background: #2c5e8c; }
+
+    main { padding: 2rem; max-width: 1200px; margin: 0 auto; }
+    .section { display: none; animation: fadeIn 0.4s; }
+    .section.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+    table { width: 100%; border-collapse: collapse; margin-top: 1rem; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+    th, td { border: 1px solid #ddd; padding: 0.6rem; text-align: left; }
+    th { background-color: #eef2f5; position: sticky; top: 0; z-index: 10; }
+
+    form label { display: block; margin-bottom: 0.5rem; font-weight: 600; color: #444; }
+    form input, form select { width: 100%; max-width: 350px; padding: 0.6rem; border: 1px solid #ccc; border-radius: 4px; }
+    button.submit-btn {
+      padding: 0.7rem 1.5rem;
+      background: #2c5e8c;
+      color: #fff;
+      border: none;
+      cursor: pointer;
+      border-radius: 4px;
+      font-weight: bold;
+    }
+    button.submit-btn:hover { background: #1f4463; }
+
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin-top: 1rem; }
+    .stats-card {
+      background: #fff; padding: 1rem; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); text-align: center;
+    }
+    .stats-card h3 { margin: 0; color: #2c5e8c; font-size: 1.1rem; }
+
+    .filters { display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; padding: 1rem; background: #fff; border-radius: 8px; }
+    .filter-group { display: flex; flex-direction: column; }
+    .filter-group label { font-size: 0.9rem; color: #666; margin-bottom: 0.3rem; }
+
+    .status-na { color: red; font-weight: bold; font-size: 1.1em; }
+    .status-ok { color: green; font-weight: bold; }
+
+    .news-item { background: #fff; padding: 1rem; margin-bottom: 1rem; border-left: 5px solid #2c5e8c; border-radius: 4px; }
+    .news-date { color: #888; font-size: 0.9rem; }
+
+    footer { text-align: center; padding: 2rem; background: #ddd; margin-top: 2rem; color: #555; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>Средняя школа №1 им. А.Н. Тестова</h1>
+    <nav>
+      <button onclick="switchTab('schedule')" class="active" id="btn-schedule">Расписание</button>
+      <button onclick="switchTab('journal')" id="btn-journal">Журнал оценок</button>
+      <button onclick="switchTab('stats')" id="btn-stats">Статистика</button>
+      <button onclick="switchTab('admission')" id="btn-admission">Запись в школу</button>
+      <button onclick="switchTab('info')" id="btn-info">Полезная информация</button>
+      <button onclick="switchTab('news')" id="btn-news">Новости школы</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- 1. РАСПИСАНИЕ -->
+    <div id="schedule" class="section active">
+      <h2>Расписание уроков (5–9 классы)</h2>
+      <div class="filters">
+        <div class="filter-group">
+          <label>Класс:</label>
+          <select id="schedClassFilter" onchange="renderSchedule()">
+            <option value="all">Все классы</option>
+            <option value="5">5 класс</option>
+            <option value="6">6 класс</option>
+            <option value="7">7 класс</option>
+            <option value="8">8 класс</option>
+            <option value="9">9 класс</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label>День недели:</label>
+          <select id="schedDayFilter" onchange="renderSchedule()">
+            <option value="all">Любой день</option>
+            <option value="Пн">Понедельник</option>
+            <option value="Вт">Вторник</option>
+            <option value="Ср">Среда</option>
+            <option value="Чт">Четверг</option>
+            <option value="Пт">Пятница</option>
+          </select>
+        </div>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>День</th>
+            <th>Урок</th>
+            <th>Время</th>
+            <th>Предмет</th>
+            <th>Кабинет</th>
+            <th>Преподаватель</th>
+            <th>Класс</th>
+          </tr>
+        </thead>
+        <tbody id="scheduleBody"></tbody>
+      </table>
+    </div>
+
+    <!-- 2. ЭЛЕКТРОННЫЙ ЖУРНАЛ -->
+    <div id="journal" class="section">
+      <h2>Электронный журнал (учебная версия)</h2>
+      <p><small>Статус «НА» означает «не аттестован» (менее 3 оценок за период).</small></p>
+
+      <div class="filters">
+        <div class="filter-group">
+          <label>Фильтр по классу:</label>
+          <select id="journClassFilter" onchange="renderJournal()">
+            <option value="all">Все классы</option>
+            <option value="5">5</option><option value="6">6</option><option value="7">7</option>
+            <option value="8">8</option><option value="9">9</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label>Фильтр по предмету:</label>
+          <select id="journSubjectFilter" onchange="renderJournal()">
+            <option value="all">Все предметы</option>
+            <option value="math">Математика</option>
+            <option value="rus">Русский язык</option>
+            <option value="phys">Физика</option>
+            <option value="hist">История</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label>Фильтр по оценке:</label>
+          <select id="journGradeFilter" onchange="renderJournal()">
+            <option value="all">Любая оценка</option>
+            <option value="5">Только 5</option>
+            <option value="4">Только 4</option>
+            <option value="3">Только 3</option>
+            <option value="2">Только 2</option>
+          </select>
+        </div>
+      </div>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Ученик</th>
+            <th>Класс</th>
+            <th>Математика</th>
+            <th>Русский</th>
+            <th>Физика</th>
+            <th>История</th>
+            <th>Статус</th>
+          </tr>
+        </thead>
+        <tbody id="journalBody"></tbody>
+      </table>
+    </div>
+
+    <!-- 3. СТАТИСТИКА -->
+    <div id="stats" class="section">
+      <h2>Статистика успеваемости по классам</h2>
+      <div id="statsContainer" class="stats-grid"></div>
+    </div>
+
+    <!-- 4. ЗАПИСЬ В ШКОЛУ -->
+    <div id="admission" class="section">
+      <h2>Подать заявление на зачисление</h2>
+      <form onsubmit="handleAdmission(event)">
+        <div class="filters" style="flex-direction: row; justify-content: space-between; background: none; padding: 0;">
+          <div class="filter-group" style="margin:0;">
+            <label>ФИО ребёнка:</label>
+            <input type="text" required placeholder="Иванов Иван Иванович" />
+          </div>
+          <div class="filter-group" style="margin:0;">
+            <label>Класс:</label>
+            <select required id="admClass">
+              <option value="">-- выберите класс --</option>
+              <option value="5">5</option><option value="6">6</option><option value="7">7</option>
+              <option value="8">8</option><option value="9">9</option>
+            </select>
+          </div>
+        </div>
+        <div class="filters" style="flex-direction: row; justify-content: space-between; background: none; padding: 0;">
+          <div class="filter-group" style="margin:0;">
+            <label>Телефон родителя:</label>
+            <input type="tel" required placeholder="+7 (999) 000-00-00" />
+          </div>
+          <div class="filter-group" style="margin:0;">
+            <label>Email родителя:</label>
+            <input type="email" required placeholder="example@mail.ru" />
+          </div>
+        </div>
+        <button type="submit" class="submit-btn">Отправить заявку</button>
+      </form>
+      <div id="formResult" style="margin-top:1rem; text-align: center;"></div>
+    </div>
+
+    <!-- 5. ПОЛЕЗНАЯ ИНФОРМАЦИЯ -->
+    <div id="info" class="section">
+      <h2>Полезная информация для родителей и учеников</h2>
+      <div style="background: #fff; padding: 1.5rem; border-radius: 8px;">
+        <h3>📅 Каникулы 2026–2027 (примерные даты)</h3>
+        <p>Осенние: 26 октября – 4 ноября<br>
+        Зимние: 28 декабря – 11 января<br>
+        Весенние: 22 марта – 30 марта<br>
+        Летние: с 1 июня</p>
+
+        <hr style="border: 0; border-top: 1px dashed #ccc; margin: 1rem 0;">
+
+        <h3>📞 Контакты администрации</h3>
+        <p><strong>Директор:</strong> Иванова А.А.<br>
+        <strong>Телефон:</strong> +7 (XXX) XXX-XX-XX<br>
+        <strong>Email:</strong> school1@testov.edu</p>
+
+        <hr style="border: 0; border-top: 1px dashed #ccc; margin: 1rem 0;">
+
+        <h3>📚 Правила внутреннего распорядка (кратко)</h3>
+        <ul>
+          <li>Приходить за 10 минут до начала урока.</li>
+          <li>Форма одежды: деловой стиль.</li>
+          <li>Запрещено использование телефонов на уроках.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- 6. НОВОСТИ ШКОЛЫ -->
+    <div id="news" class="section">
+      <h2>Новости школы</h2>
+      <div id="newsContainer"></div>
+    </div>
+  </main>
+
+  <footer>
+    <p>&copy; 2026 Средняя школа №1. Учебная версия сайта. Не является официальным ресурсом.</p>
+  </footer>
+
+  <script>
+    // --- ДАННЫЕ ---
+
+    const scheduleData = [
+      { day: 'Пн', lesson: 1, time: '08:30–09:15', subject: 'Математика', room: '305', teacher: 'Петрова М.И.', cls: '5' },
+      { day: 'Пн', lesson: 2, time: '09:25–10:10', subject: 'Русский язык', room: '207', teacher: 'Сидорова А.В.', cls: '5' },
+      { day: 'Пн', lesson: 3, time: '10:30–11:15', subject: 'Биология', room: '112', teacher: 'Кузнецова Е.П.', cls: '6' },
+      { day: 'Вт', lesson: 1, time: '08:30–09:15', subject: 'Физика', room: '310', teacher: 'Волков Д.С.', cls: '7' },
+      { day: 'Вт', lesson: 2, time: '09:25–10:10', subject: 'История', room: '215', teacher: 'Соколов П.Р.', cls: '8' },
+      { day: 'Ср', lesson: 1, time: '08:30–09:15', subject: 'Литература', room: '203', teacher: 'Морозова Л.К.', cls: '9' },
+      { day: 'Ср', lesson: 2, time: '09:25–10:10', subject: 'Алгебра', room: '305', teacher: 'Петрова М.И.', cls: '8' },
+      { day: 'Чт', lesson: 1, time: '08:30–09:15', subject: 'Геометрия', room: '306', teacher: 'Петрова М.И.', cls: '9' },
+      { day: 'Чт', lesson: 2, time: '09:25–10:10', subject: 'Русский язык', room: '207', teacher: 'Сидорова А.В.', cls: '7' },
+      { day: 'Чт', lesson: 3, time: '10:30–11:15', subject: 'Биология', room: '112', teacher: 'Кузнецова Е.П.', cls: '8' },
+      { day: 'Пт', lesson: 1, time: '08:30–09:15', subject: 'Информатика', room: '401', teacher: 'Зайцев К.О.', cls: '6' },
+      { day: 'Пт', lesson: 2, time: '09:25–10:10', subject: 'Английский язык', room: '210', teacher: 'Новикова Т.С.', cls: '5' },
+      { day: 'Пт', lesson: 3, time: '10:30–11:15', subject: 'История', room: '215', teacher: 'Соколов П.Р.', cls: '6' },
+      { day: 'Пн', lesson: 4, time: '11:35–12:20', subject: 'Литература', room: '203', teacher: 'Морозова Л.К.', cls: '7' },
+      { day: 'Вт', lesson: 4, time: '11:35–12:20', subject: 'Физика', room: '310', teacher: 'Волков Д.С.', cls: '9' }
+    ];
+
+    const journalData = [
+      { name: 'Иванов Иван', cls: '5', math: 5, rus: 4, phys: 5, hist: 4 },
+      { name: 'Петров Пётр', cls: '5', math: 4, rus: 3, phys: 4, hist: 3 },
+      { name: 'Сидоров Сидор', cls: '6', math: 5, rus: 5, phys: 4, hist: 5 },
+      { name: 'Кузнецов Кузьма', cls: '6', math: 3, rus: 3, phys: 3, hist: 4 },
+      { name: 'Смирнова Анна', cls: '7', math: 5, rus: 5, phys: 5, hist: 5 },
+      { name: 'Васильев Вася', cls: '7', math: 2, rus: 3, phys: 2, hist: 3 }
+    ];
+
+    const newsData = [
+      { title: 'День открытых дверей', date: '15.10.2026', text: 'Приглашаем родителей на экскурсию по школе и встречу с администрацией.' },
+      { title: 'Олимпиада по математике', date: '22.10.2026', text: 'Ученики 5–9 классов могут принять участие в школьной олимпиаде. Заявки принимаются до 20 октября.' },
+      { title: 'Концерт ко Дню учителя', date: '03.10.2026', text: 'В актовом зале состоится праздничный концерт. Начало в 14:00.' }
+    ];
+
+    // --- ФУНКЦИИ ---
+
+    function switchTab(tabId) {
+      document.querySelectorAll('.section').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('nav button').forEach(btn => btn.classList.remove('active'));
+
+      document.getElementById(tabId).classList.add('active');
+      document.querySelector(`#btn-${tabId}`).classList.add('active');
+    }
+
+    function renderSchedule() {
+      const tbody = document.getElementById('scheduleBody');
+      tbody.innerHTML = '';
+
+      const classFilter = document.getElementById('schedClassFilter').value;
+      const dayFilter = document.getElementById('schedDayFilter').value;
+
+      scheduleData.forEach(row => {
+        if (classFilter !== 'all' && row.cls !== classFilter) return;
+        if (dayFilter !== 'all' && row.day !== dayFilter) return;
+
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${row.day}</td>
+          <td>${row.lesson}</td>
+          <td>${row.time}</td>
+          <td>${row.subject}</td>
+          <td>${row.room}</td>
+          <td>${row.teacher}</td>
+          <td>${row.cls} класс</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function getStatus(grades) {
+      const count = grades.filter(g => g !== null && g !== undefined).length;
+      if (count < 3) return 'НА';
+      const avg = grades.reduce((a, b) => a + b, 0) / count;
+      return avg >= 3 ? 'OK' : 'НА';
+    }
+
+    function renderJournal() {
+      const tbody = document.getElementById('journalBody');
+      tbody.innerHTML = '';
+
+      const classFilter = document.getElementById('journClassFilter').value;
+      const subjectFilter = document.getElementById('journSubjectFilter').value;
+      const gradeFilter = document.getElementById('journGradeFilter').value;
+
+      journalData.forEach(student => {
+        if (classFilter !== 'all' && student.cls !== parseInt(classFilter)) return;
+
+        // Простая логика фильтрации по предмету и оценке — для демо
+        const subjects = [
+          { key: 'math', name: 'Математика' },
+          { key: 'rus', name: 'Русский' },
+          { key: 'phys', name: 'Физика' },
+          { key: 'hist', name: 'История' }
+        ];
+
+        let show = true;
+        if (subjectFilter !== 'all') {
+          // Для простоты: показываем строку, если хотя бы одна оценка подходит
+          const grades = [student.math, student.rus, student.phys, student.hist];
+          const match = grades.some(g => g == gradeFilter);
+          if (!match) show = false;
+        }
+
+        if (!show) return;
+
+        const status = getStatus([student.math, student.rus, student.phys, student.hist]);
+        const statusClass = status === 'НА' ? 'status-na' : 'status-ok';
+
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${student.name}</td>
+          <td>${student.cls}</td>
+          <td>${student.math}</td>
+          <td>${student.rus}</td>
+          <td>${student.phys}</td>
+          <td>${student.hist}</td>
+          <td class="${statusClass}">${status}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderStats() {
+      const container = document.getElementById('statsContainer');
+      container.innerHTML = '';
+
+      const classes = [5, 6, 7, 8, 9];
+      classes.forEach(cls => {
+        const students = journalData.filter(s => s.cls === cls);
+        const total = students.length;
+        const naCount = students.filter(s => getStatus([s.math, s.rus, s.phys, s.hist]) === 'НА').length;
+        const okCount = total - naCount;
+
+        const card = document.createElement('div');
+        card.className = 'stats-card';
+        card.innerHTML = `
+          <h3>${cls} класс</h3>
+          <p>Всего учеников: ${total}</p>
+          <p style="color: green;">Аттестованы: ${okCount}</p>
+          <p style="color: red;">Не аттестованы: ${naCount}</p>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function handleAdmission(e) {
+      e.preventDefault();
+      const result = document.getElementById('formResult');
+      result.textContent = 'Заявка успешно отправлена! Скоро с вами свяжутся.';
+      result.style.color = 'green';
+    }
+
+    function renderNews() {
+      const container = document.getElementById('newsContainer');
+      container.innerHTML = '';
+      newsData.forEach(item => {
+        const div = document.createElement('div');
+        div.className = 'news-item';
+        div.innerHTML = `
+          <h3>${item.title}</h3>
+          <div class="news-date">${item.date}</div>
+          <p>${item.text}</p>
+        `;
+        container.appendChild(div);
+      });
+    }
+
+    // Инициализация при загрузке
+    renderSchedule();
+    renderJournal();
+    renderStats();
+    renderNews();
+  </script>
+
